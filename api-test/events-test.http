@@ -1,0 +1,21 @@
+GET http://localhost:8080/events
+
+###
+
+GET http://localhost:8080/events/2
+
+###
+
+DELETE http://localhost:8080/events/4
+
+###
+
+POST http://localhost:8080/events
+Content-Type: application/json
+
+{
+    "Name": "Event6",
+    "Description": "Event 6 Description",
+    "Location": "Event localtion",
+    "dateTime": "2026-06-06T08:34:00.000Z"
+}

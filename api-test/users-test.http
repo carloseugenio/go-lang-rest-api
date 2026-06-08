@@ -1,0 +1,18 @@
+GET http://localhost:8080/users
+
+###
+
+POST http://localhost:8080/signup
+Content-Type: application/json
+
+{
+    "Name": "User-Test6",
+    "Login": "user-tes6@example.com"
+}
+
+###
+
+GET http://localhost:8080/users/1
+
+###
+DELETE http://localhost:8080/users/1

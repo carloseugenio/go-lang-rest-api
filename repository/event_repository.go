@@ -1,0 +1,149 @@
+package repository
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"rest-api-example/models"
+	"strconv"
+)
+
+const SELECT_ALL_EVENTS_QUERY = `SELECT ID, name, description, location, date_time FROM events;`
+const INSERT_EVENT_QUERY = `INSERT INTO events  
+	(name, description, location, date_time, user_id)
+	VALUES (?, ?, ?, ?, ?);`
+const SELECT_EVENT_BY_ID_QUERY = `SELECT ID, name, description, location, date_time FROM events
+	WHERE ID = ?;
+`
+const DELTE_EVENT_QUERY = `DELETE FROM events WHERE ID = ?`
+
+type EventRepository interface {
+	GetByID(ctx context.Context, eventID int64) (*models.Event, error)
+	Add(ctx context.Context, u *models.Event) (*models.Event, error)
+	Remove(ctx context.Context, eventID int64) error
+	GetAll(ctx context.Context) ([]*models.Event, error)
+}
+
+type SQLiteEventRepository struct {
+	db *sql.DB
+}
+
+func NewSQLiteEventRepository(db *sql.DB) *SQLiteEventRepository {
+	return &SQLiteEventRepository{
+		db: db,
+	}
+}
+
+func (sr *SQLiteEventRepository) Remove(ctx context.Context, eventID int64) (error) {
+	if sr.db == nil {
+		fmt.Println("EventRepository. Database instance can't be null")
+		panic("Database instance is null on EventRepository")
+	}
+	stmt, err := sr.db.Prepare(DELTE_EVENT_QUERY)
+	if err != nil {
+		fmt.Printf("EventRepository Err: %v", err.Error())
+		return err
+	}
+	defer stmt.Close()
+
+	fmt.Println("EventRepository Delete values for event: ", eventID)
+	result, err := stmt.Exec(eventID)
+	fmt.Println("EventRepository Result after executing delete: ", result)
+	if err != nil {
+		fmt.Println("Error executing delete: ", err.Error())
+		return err
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		fmt.Println("Error getting rows affected: ", err.Error())
+		return err
+	} else if rows == 0 {
+		fmt.Println("No records deleted")
+		return &RecordNotFoundError{
+			entity: models.Event{},
+			ID:     strconv.FormatInt(eventID, 10),
+		}
+	}
+	return nil
+}
+
+func (sr *SQLiteEventRepository) GetByID(ctx context.Context, eventID int64) (*models.Event, error) {
+	if sr.db == nil {
+		fmt.Println("EventRepository. Database instance can't be null")
+		panic("Database instance is null on EventRepository")
+	}
+
+	row := sr.db.QueryRow(SELECT_EVENT_BY_ID_QUERY, eventID)
+	var e models.Event
+	err := row.Scan(&e.ID, &e.Name, &e.Description, &e.Location, &e.DateTime)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			// Handle the specific case where no event was found
+			fmt.Println("No event found with ID:", eventID)
+			return nil, &RecordNotFoundError{
+				entity: models.Event{},
+				ID: strconv.FormatInt(eventID, 10),
+			}
+		} else {
+			// Handle actual database or connection errors
+			return nil, err
+		}
+	}
+	return &e, nil
+}
+
+func (sr *SQLiteEventRepository) GetAll(ctx context.Context) ([]*models.Event, error) {
+	if sr.db == nil {
+		fmt.Println("EventRepository. Database instance can't be null")
+		panic("Database instance is null on EventRepository")
+	}
+
+	rows, err := sr.db.Query(SELECT_ALL_EVENTS_QUERY)
+	if err != nil {
+		fmt.Println(err.Error())
+		return []*models.Event{}, err
+	}
+	defer rows.Close()
+
+	var events = []*models.Event{}
+	for rows.Next() {
+		e := models.Event{}
+		err = rows.Scan(&e.ID, &e.Name, &e.Description, &e.Location, &e.DateTime)
+		if err != nil {
+			return nil, err
+		}
+		fmt.Println("ERepo. event row: ", e)
+		events = append(events, &e)
+	}
+	fmt.Println("ERepo. Finished.")
+	return events, nil
+}
+
+func (sr *SQLiteEventRepository) Add(ctx context.Context, e *models.Event) (*models.Event, error) {
+	if sr.db == nil {
+		fmt.Println("ERepo. Database instance can't be null")
+		return nil, errors.New("Database instance is null on EventRepository")
+	}
+	fmt.Printf("ERepo. Add event. Executing: %v\n", e)
+	stmt, err := sr.db.Prepare(INSERT_EVENT_QUERY)
+	if err != nil {
+		fmt.Printf("ERepo. Err: %v\n", err.Error())
+		return nil, err
+	}
+	defer stmt.Close()
+
+	fmt.Printf("ERepo. Inserting values for event: %v => %v, %v\n", e, e.Name, e.Description)
+	result, err := stmt.Exec(e.Name, e.Description, e.Location, e.DateTime, e.UserID)
+	fmt.Println("ERepo. Result after executing insert: ", result)
+	if err != nil {
+		fmt.Println("ERepo. Error inserting event: ", err.Error())
+		return e, err
+	}
+	id, err := result.LastInsertId()
+	if err != nil {
+		return e, err
+	}
+	e.ID = id
+	return e, nil
+}
