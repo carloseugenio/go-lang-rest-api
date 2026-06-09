@@ -45,7 +45,7 @@ func getIDParam(ctx *gin.Context) (*int64, error) {
 	id := ctx.Param("id")
 	eventID, err := strconv.ParseInt(id, 10, 64)
 	if err != nil || len(id) < 1 {
-		msg := fmt.Sprintf("Invalid event ID: %v", id)
+		msg := fmt.Sprintf("Invalid Param ID: %v", id)
 		return nil, errors.New(msg)
 	}
 	return &eventID, nil
@@ -54,9 +54,8 @@ func getIDParam(ctx *gin.Context) (*int64, error) {
 func getUser(ctx *gin.Context) {
 	userID, err := getIDParam(ctx)
 	if err != nil {
-		msg := fmt.Sprintf("Invalid user ID: %v", id)
 		ctx.JSON(http.StatusBadRequest, gin.H{
-			"error": msg,
+			"error": err.Error(),
 		})
 		return		
 	}
@@ -123,8 +122,14 @@ func removeUser(ctx *gin.Context) {
 }
 
 func getEvent(ctx *gin.Context) {
-	id := getIDParam(ctx *gin.Context)
-	event, err := eventService.GetByID(ctx, eventID)
+	eventID, err := getIDParam(ctx)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{
+			"error": err.Error(),
+		})
+		return		
+	}
+	event, err := eventService.GetByID(ctx, *eventID)
 	if err != nil {
 		msg := fmt.Sprintf("Invalid Event data: %v", err.Error())
 		ctx.JSON(http.StatusInternalServerError, gin.H{
@@ -248,7 +253,7 @@ func updateEvent(ctx *gin.Context) {
 func updateUser(ctx *gin.Context) {
 	userID, err := getIDParam(ctx)
 	if err != nil {
-		msg := fmt.Sprintf("Invalid user ID: %v", id)
+		msg := fmt.Sprintf("Invalid user ID: %v", userID)
 		ctx.JSON(http.StatusBadRequest, gin.H{
 			"error": msg,
 		})
@@ -265,7 +270,7 @@ func updateUser(ctx *gin.Context) {
 		return
 	}
 	user.ID = *userID
-	updatedUser, err := userService.Update(ctx, user)
+	updatedUser, err := userService.Update(ctx, user, *userID)
 	if err != nil {
 		msg := fmt.Sprintf("Invalid User data: %v", err.Error())
 		ctx.JSON(http.StatusBadRequest, gin.H{

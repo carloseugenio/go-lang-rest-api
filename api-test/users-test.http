@@ -23,6 +23,6 @@ PUT http://localhost:8080/users/1
 Content-Type: application/json
 
 {
-    "Name": "User-Test6-updated",
+    "Name": "User-Test6",
     "Login": "user-tes6@example.com"
 }

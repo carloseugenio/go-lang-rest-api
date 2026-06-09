@@ -56,8 +56,9 @@ func (us *UserService) GetAll(ctx context.Context) ([]*models.User, error) {
 	return users, nil
 }
 
-func (us *UserService) Update(ctx context.Context, user *models.User) (*models.User, error) {
+func (us *UserService) Update(ctx context.Context, user *models.User, userID int64) (*models.User, error) {
 	// business logic
+	user.ID = userID
 	fmt.Println("UserService. User before updating: ", user)
 	updated, err := us.repo.Update(ctx, user)
 	fmt.Printf("UserService. User after updating: %v === result: %v\n", user, &updated)
