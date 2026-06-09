@@ -6,7 +6,7 @@ POST http://localhost:8080/signup
 Content-Type: application/json
 
 {
-    "Name": "User-Test6",
+    "Name": "User-Test2",
     "Login": "user-tes6@example.com"
 }
 
@@ -16,3 +16,13 @@ GET http://localhost:8080/users/1
 
 ###
 DELETE http://localhost:8080/users/1
+
+###
+
+PUT http://localhost:8080/users/1
+Content-Type: application/json
+
+{
+    "Name": "User-Test6-updated",
+    "Login": "user-tes6@example.com"
+}

@@ -20,7 +20,8 @@ var (
 // Returns a pointer to this instace.
 func Init() *sql.DB {
 	DBInstance, err := sql.Open("sqlite3", "./api.db")
-
+	// Enable foreign keys immediately after connecting
+	DBInstance.Exec("PRAGMA foreign_keys = ON;")
 	if err != nil {
 		fmt.Println("Error connecting to database: ", err.Error())
 		panic("Could not connect to database")
@@ -46,12 +47,17 @@ func createSchema(dbInstance *sql.DB) {
 			description TEXT NOT NULL, 
 			location TEXT NOT NULL, 
 			date_time DATETIME NOT NULL,
-			user_id INTEGER);
+			user_id INTEGER,
+			FOREIGN KEY (user_id) REFERENCES users (id)
+		);
 
 		CREATE TABLE IF NOT EXISTS users (
 			id INTEGER PRIMARY KEY AUTOINCREMENT, 
 			name TEXT NOT NULL,
-			login TEXT NOT NULL);
+			login TEXT NOT NULL
+		);
+
+		CREATE INDEX IF NOT EXISTS idx_events_user_id ON events(user_id);
 	`
 	
 	fmt.Println("DBInstance. Create table. DbInstance: ", dbInstance)

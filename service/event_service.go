@@ -56,3 +56,17 @@ func (us *EventService) GetAll(ctx context.Context) ([]*models.Event, error) {
 	}
 	return events, nil
 }
+
+func (us *EventService) Update(ctx context.Context, event *models.Event, eventID int64) (*models.Event, error) {
+	// business logic
+	event.ID = eventID
+	fmt.Println("EventService. Event before updating: ", event)
+	updated, err := us.repo.Update(ctx, event)
+	fmt.Printf("EventService. Event after updating: %v === result: %v\n", event, &updated)
+	if err != nil {
+		fmt.Println("Error updating event: ", err.Error())
+		return event, err
+	}
+	return updated, nil
+}
+

@@ -13,12 +13,16 @@ const SELECT_ALL_USERS_QUERY = `SELECT ID, name, login FROM users;`
 const INSERT_USER_QUERY = `INSERT INTO users (name, login) VALUES(?, ?)`
 const SELECT_USER_BY_ID_QUERY = `SELECT * FROM users WHERE ID = ?`
 const DELTE_USER_QUERY = `DELETE FROM users WHERE ID = ?`
+const UPDATE_USER_QUERY = `UPDATE users SET
+	name = ?, login = ?
+	WHERE ID = ?;`
 
 type UserRepository interface {
 	GetByID(ctx context.Context, userID int64) (*models.User, error)
-	Add(ctx context.Context, u *models.User) (*models.User, error)
+	Add(ctx context.Context, user *models.User) (*models.User, error)
 	Remove(ctx context.Context, userID int64) error
 	GetAll(ctx context.Context) ([]*models.User, error)
+	Update(ctx context.Context, user *models.User) (*models.User, error)
 }
 
 type SQLiteUserRepository struct {
@@ -116,7 +120,7 @@ func (sr *SQLiteUserRepository) GetAll(ctx context.Context) ([]*models.User, err
 	return users, nil
 }
 
-func (sr *SQLiteUserRepository) Add(ctx context.Context, u *models.User) (*models.User, error) {
+func (sr *SQLiteUserRepository) Add(ctx context.Context, user *models.User) (*models.User, error) {
 	fmt.Println("UserRepository Add. Current repo: ", sr.db)
 	if sr.db == nil {
 		fmt.Println("UserRepository. Database instance can't be null")
@@ -130,17 +134,53 @@ func (sr *SQLiteUserRepository) Add(ctx context.Context, u *models.User) (*model
 	}
 	defer stmt.Close()
 
-	fmt.Printf("UserRepository Inserting values for user: %v => %v, %v", u, u.Name, u.Login)
-	result, err := stmt.Exec(u.Name, u.Login)
+	fmt.Printf("UserRepository Inserting values for user: %v => %v, %v", user, user.Name, user.Login)
+	result, err := stmt.Exec(user.Name, user.Login)
 	fmt.Println("UserRepository Result after executing insert: ", result)
 	if err != nil {
-		return u, err
+		return user, err
 	}
 	id, err := result.LastInsertId()
 	if err != nil {
-		return u, err
+		return user, err
 	}
-	u.ID = id
-	return u, nil
+	user.ID = id
+	return user, nil
 }
 
+func (sr *SQLiteUserRepository) Update(ctx context.Context, user *models.User) (*models.User, error) {
+	if sr.db == nil {
+		fmt.Println("URepo. Database instance can't be null")
+		return nil, errors.New("Database instance is null on UserRepository")
+	}
+	sr.db.Begin()
+	fmt.Printf("URepo. Update user. Executing: %v\n", user)
+	existing, err := sr.GetByID(ctx, user.ID)
+	if err != nil {
+		fmt.Println("Can't updated user: ", err.Error())
+		return nil, err
+	} else if existing == nil {
+		return nil, &RecordNotFoundError{
+			entity: models.User{},
+			ID: strconv.FormatInt(user.ID, 10),
+		}		
+	}
+	stmt, err := sr.db.Prepare(UPDATE_USER_QUERY)
+	if err != nil {
+		fmt.Printf("URepo. Err: %v\nQUERY: %v", err.Error(), UPDATE_USER_QUERY)
+		return nil, err
+	}
+	
+	defer stmt.Close()
+
+	fmt.Printf("URepo. Updating values for user: %v => %v, %v\n", 
+		user, user.Name, user.Login)
+	_, err = stmt.Exec(user.Name, user.Login, user.ID)
+	fmt.Println("URepo. Update evemt executed!")
+	if err != nil {
+		fmt.Println("URepo. Error updating user: ", err.Error())
+		return nil, err
+	}
+	
+	return sr.GetByID(ctx, user.ID)
+}

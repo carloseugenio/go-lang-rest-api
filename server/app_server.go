@@ -2,6 +2,7 @@ package server
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -40,29 +41,26 @@ func createServices(database *sql.DB) {
 	eventService = service.NewEventService(eventRepo)
 }
 
-// Creates the API routes for the requirements. See api-plan.md
-func addRoutes(router *gin.Engine) {
-	router.GET("/events", getEvents)
-	router.GET("/events/:id", getEvent)
-	router.DELETE("/events/:id", removeEvent)
-	router.POST("/events", createEvent)
-	router.GET("/users", getUsers)
-	router.GET("/users/:id", getUser)
-	router.DELETE("/users/:id", removeUser)
-	router.POST("/signup", createUser)
+func getIDParam(ctx *gin.Context) (*int64, error) {
+	id := ctx.Param("id")
+	eventID, err := strconv.ParseInt(id, 10, 64)
+	if err != nil || len(id) < 1 {
+		msg := fmt.Sprintf("Invalid event ID: %v", id)
+		return nil, errors.New(msg)
+	}
+	return &eventID, nil
 }
 
 func getUser(ctx *gin.Context) {
-	id := ctx.Param("id")
-	userID, err := strconv.ParseInt(id, 10, 64)
-	if err != nil || len(id) < 1 {
+	userID, err := getIDParam(ctx)
+	if err != nil {
 		msg := fmt.Sprintf("Invalid user ID: %v", id)
 		ctx.JSON(http.StatusBadRequest, gin.H{
 			"error": msg,
 		})
 		return		
 	}
-	user, err := userService.GetByID(ctx, userID)
+	user, err := userService.GetByID(ctx, *userID)
 	if err != nil {
 		msg := fmt.Sprintf("Invalid User data: %v", err.Error())
 		ctx.JSON(http.StatusInternalServerError, gin.H{
@@ -125,15 +123,7 @@ func removeUser(ctx *gin.Context) {
 }
 
 func getEvent(ctx *gin.Context) {
-	id := ctx.Param("id")
-	eventID, err := strconv.ParseInt(id, 10, 64)
-	if err != nil || len(id) < 1 {
-		msg := fmt.Sprintf("Invalid event ID: %v", id)
-		ctx.JSON(http.StatusBadRequest, gin.H{
-			"error": msg,
-		})
-		return		
-	}
+	id := getIDParam(ctx *gin.Context)
 	event, err := eventService.GetByID(ctx, eventID)
 	if err != nil {
 		msg := fmt.Sprintf("Invalid Event data: %v", err.Error())
@@ -219,4 +209,72 @@ func createEvent(ctx *gin.Context) {
 		"message": "Event created!",
 		"event":   &event,
 	})
+}
+
+func updateEvent(ctx *gin.Context) {
+	eventID, err := getIDParam(ctx)
+	if err != nil {
+		msg := fmt.Sprintf("Invalid event ID: %v", eventID)
+		ctx.JSON(http.StatusBadRequest, gin.H{
+			"error": msg,
+		})
+		return		
+	}
+
+	var event *models.Event
+	err = ctx.ShouldBindJSON(&event)
+	fmt.Println("Event from request: ", event)
+	if err != nil {
+		msg := fmt.Sprintf("Invalid Event data: %v", err.Error())
+		ctx.JSON(http.StatusBadRequest, gin.H{
+			"error": msg,
+		})
+		return
+	}
+	updatedEvent, err := eventService.Update(ctx, event, *eventID)
+	if err != nil {
+		msg := fmt.Sprintf("Invalid Event data: %v", err.Error())
+		ctx.JSON(http.StatusBadRequest, gin.H{
+			"error": msg,
+		})
+		return
+	}
+	ctx.JSON(http.StatusCreated, gin.H{
+		"message": "Event updated!",
+		"event":   &updatedEvent,
+	})	
+}
+
+func updateUser(ctx *gin.Context) {
+	userID, err := getIDParam(ctx)
+	if err != nil {
+		msg := fmt.Sprintf("Invalid user ID: %v", id)
+		ctx.JSON(http.StatusBadRequest, gin.H{
+			"error": msg,
+		})
+		return		
+	}
+	var user *models.User
+	err = ctx.ShouldBindJSON(&user)
+	fmt.Println("User from request: ", user)
+	if err != nil {
+		msg := fmt.Sprintf("Invalid User data: %v", err.Error())
+		ctx.JSON(http.StatusBadRequest, gin.H{
+			"error": msg,
+		})
+		return
+	}
+	user.ID = *userID
+	updatedUser, err := userService.Update(ctx, user)
+	if err != nil {
+		msg := fmt.Sprintf("Invalid User data: %v", err.Error())
+		ctx.JSON(http.StatusBadRequest, gin.H{
+			"error": msg,
+		})
+		return
+	}
+	ctx.JSON(http.StatusCreated, gin.H{
+		"message": "User updated!",
+		"user":   &updatedUser,
+	})	
 }

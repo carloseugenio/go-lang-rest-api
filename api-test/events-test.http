@@ -2,7 +2,7 @@ GET http://localhost:8080/events
 
 ###
 
-GET http://localhost:8080/events/2
+GET http://localhost:8080/events/1
 
 ###
 
@@ -14,8 +14,21 @@ POST http://localhost:8080/events
 Content-Type: application/json
 
 {
-    "Name": "Event6",
-    "Description": "Event 6 Description",
+    "Name": "Event1",
+    "Description": "Event 1 Description",
+    "Location": "Event localtion",
+    "dateTime": "2026-06-06T08:34:00.000Z"
+}
+
+###
+
+PUT http://localhost:8080/events
+Content-Type: application/json
+
+{
+    "ID": 1,
+    "Name": "Event1-updated",
+    "Description": "Event 1 Updated Description",
     "Location": "Event localtion",
     "dateTime": "2026-06-06T08:34:00.000Z"
 }

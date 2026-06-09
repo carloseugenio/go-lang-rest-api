@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// Creates an http.Server for the Gin engine and its routes
 func CreateAPIServer(router *gin.Engine) {
 	router.GET("/", func(c *gin.Context) {
 		time.Sleep(5 * time.Second)

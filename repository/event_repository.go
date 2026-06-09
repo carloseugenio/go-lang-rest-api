@@ -17,12 +17,16 @@ const SELECT_EVENT_BY_ID_QUERY = `SELECT ID, name, description, location, date_t
 	WHERE ID = ?;
 `
 const DELTE_EVENT_QUERY = `DELETE FROM events WHERE ID = ?`
+const UPDATE_EVENT_QUERY = `UPDATE events SET
+	name = ?, description = ?, location = ?, date_time = ?
+	WHERE ID = ?;`
 
 type EventRepository interface {
 	GetByID(ctx context.Context, eventID int64) (*models.Event, error)
-	Add(ctx context.Context, u *models.Event) (*models.Event, error)
+	Add(ctx context.Context, event *models.Event) (*models.Event, error)
 	Remove(ctx context.Context, eventID int64) error
 	GetAll(ctx context.Context) ([]*models.Event, error)
+	Update(ctx context.Context, event *models.Event) (*models.Event, error)
 }
 
 type SQLiteEventRepository struct {
@@ -120,12 +124,12 @@ func (sr *SQLiteEventRepository) GetAll(ctx context.Context) ([]*models.Event, e
 	return events, nil
 }
 
-func (sr *SQLiteEventRepository) Add(ctx context.Context, e *models.Event) (*models.Event, error) {
+func (sr *SQLiteEventRepository) Add(ctx context.Context, event *models.Event) (*models.Event, error) {
 	if sr.db == nil {
 		fmt.Println("ERepo. Database instance can't be null")
 		return nil, errors.New("Database instance is null on EventRepository")
 	}
-	fmt.Printf("ERepo. Add event. Executing: %v\n", e)
+	fmt.Printf("ERepo. Add event. Executing: %v\n", event)
 	stmt, err := sr.db.Prepare(INSERT_EVENT_QUERY)
 	if err != nil {
 		fmt.Printf("ERepo. Err: %v\n", err.Error())
@@ -133,17 +137,55 @@ func (sr *SQLiteEventRepository) Add(ctx context.Context, e *models.Event) (*mod
 	}
 	defer stmt.Close()
 
-	fmt.Printf("ERepo. Inserting values for event: %v => %v, %v\n", e, e.Name, e.Description)
-	result, err := stmt.Exec(e.Name, e.Description, e.Location, e.DateTime, e.UserID)
+	fmt.Printf("ERepo. Inserting values for event: %v => %v, %v\n", event, event.Name, event.Description)
+	result, err := stmt.Exec(event.Name, event.Description, event.Location, event.DateTime, event.UserID)
 	fmt.Println("ERepo. Result after executing insert: ", result)
 	if err != nil {
 		fmt.Println("ERepo. Error inserting event: ", err.Error())
-		return e, err
+		return event, err
 	}
 	id, err := result.LastInsertId()
 	if err != nil {
-		return e, err
+		return event, err
 	}
-	e.ID = id
-	return e, nil
+	event.ID = id
+	return event, nil
+}
+
+func (sr *SQLiteEventRepository) Update(ctx context.Context, event *models.Event) (*models.Event, error) {
+	if sr.db == nil {
+		fmt.Println("ERepo. Database instance can't be null")
+		return nil, errors.New("Database instance is null on EventRepository")
+	}
+	sr.db.Begin()
+	fmt.Printf("ERepo. Update event. Executing: %v\n", event)
+	existing, err := sr.GetByID(ctx, event.ID)
+	if err != nil {
+		fmt.Println("Can't updated event: ", err.Error())
+		return nil, err
+	} else if existing == nil {
+		return nil, &RecordNotFoundError{
+			entity: models.Event{},
+			ID: strconv.FormatInt(event.ID, 10),
+		}		
+	}
+	stmt, err := sr.db.Prepare(UPDATE_EVENT_QUERY)
+	if err != nil {
+		fmt.Printf("ERepo. Err: %v\nQUERY: %v", err.Error(), UPDATE_EVENT_QUERY)
+		return nil, err
+	}
+	
+	defer stmt.Close()
+
+	fmt.Printf("ERepo. Updating values for event: %v => %v, %v\n", 
+		event, event.Name, event.Description)
+	_, err = stmt.Exec(event.Name, event.Description, event.Location, 
+		event.DateTime, event.ID)
+	fmt.Println("ERepo. Update evemt executed!")
+	if err != nil {
+		fmt.Println("ERepo. Error updating event: ", err.Error())
+		return nil, err
+	}
+	
+	return sr.GetByID(ctx, event.ID)
 }
