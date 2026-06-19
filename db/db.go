@@ -11,7 +11,7 @@ import (
 
 var (
 	DBInstance *sql.DB
-	ctx context.Context
+	ctx        context.Context
 )
 
 // Initializes a new connection with the file database,
@@ -23,15 +23,15 @@ func Init() *sql.DB {
 	// Enable foreign keys immediately after connecting
 	DBInstance.Exec("PRAGMA foreign_keys = ON;")
 	if err != nil {
-		fmt.Println("Error connecting to database: ", err.Error())
+		log.Println("Error connecting to database: ", err.Error())
 		panic("Could not connect to database")
 	}
 
 	DBInstance.SetMaxOpenConns(10)
 	DBInstance.SetConnMaxIdleTime(2)
-	
+
 	statistics := DBInstance.Stats()
-	log.Println(statistics)	
+	log.Println(statistics)
 	createSchema(DBInstance)
 
 	// defer DBInstance.Close()
@@ -54,24 +54,22 @@ func createSchema(dbInstance *sql.DB) {
 		CREATE TABLE IF NOT EXISTS users (
 			id INTEGER PRIMARY KEY AUTOINCREMENT, 
 			name TEXT NOT NULL,
-			login TEXT NOT NULL
+			login TEXT NOT NULL UNIQUE,
+			password TEXT NOT NULL
 		);
 
 		CREATE INDEX IF NOT EXISTS idx_events_user_id ON events(user_id);
 	`
-	
-	fmt.Println("DBInstance. Create table. DbInstance: ", dbInstance)
+
+	log.Println("DBInstance. Create table. DbInstance: ", dbInstance)
 	_, err := dbInstance.Exec(createTables)
 
 	if err != nil {
-		fmt.Printf("%q: %s\n", err, createTables)
+		log.Printf("%q: %s\n", err, createTables)
 		panic("Cannot create tables")
 	}
 
 }
-
-
-
 
 // Test example from SQLite site
 func testDB(db *sql.DB) {
@@ -117,7 +115,7 @@ func testDB(db *sql.DB) {
 		if err != nil {
 			log.Fatal(err)
 		}
-		fmt.Println(id, name)
+		log.Println(id, name)
 	}
 	err = rows.Err()
 	if err != nil {
@@ -134,7 +132,7 @@ func testDB(db *sql.DB) {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println(name)
+	log.Println(name)
 
 	_, err = db.Exec("delete from foo")
 	if err != nil {
@@ -158,10 +156,10 @@ func testDB(db *sql.DB) {
 		if err != nil {
 			log.Fatal(err)
 		}
-		fmt.Println(id, name)
+		log.Println(id, name)
 	}
 	err = rows.Err()
 	if err != nil {
 		log.Fatal(err)
-	}	
+	}
 }

@@ -2,7 +2,7 @@ package service
 
 import (
 	"context"
-	"fmt"
+	"log"
 	"rest-api-example/models"
 	"rest-api-example/repository"
 )
@@ -20,7 +20,7 @@ func NewEventService(ur repository.EventRepository) *EventService {
 func (us *EventService) Remove(ctx context.Context, eventID int64) (error) {
 	err := us.repo.Remove(ctx, eventID)
 	if err != nil {
-		fmt.Printf("Error getting event by ID (%v) events: %v\n", eventID, err.Error())
+		log.Printf("Error getting event by ID (%v) events: %v\n", eventID, err.Error())
 		return err
 	}
 	return nil
@@ -30,7 +30,7 @@ func (us *EventService) Remove(ctx context.Context, eventID int64) (error) {
 func (us *EventService) GetByID(ctx context.Context, eventID int64) (*models.Event, error) {
 	event, err := us.repo.GetByID(ctx, eventID)
 	if err != nil {
-		fmt.Printf("Error getting event by ID (%v) events: %v\n", eventID, err.Error())
+		log.Printf("Error getting event by ID (%v) events: %v\n", eventID, err.Error())
 		return nil, err
 	}
 	return event, nil
@@ -38,11 +38,11 @@ func (us *EventService) GetByID(ctx context.Context, eventID int64) (*models.Eve
 
 func (us *EventService) Add(ctx context.Context, event *models.Event) (*models.Event, error) {
 	// business logic
-	fmt.Println("EventService. Event before adding: ", event)
+	log.Println("EventService. Event before adding: ", event)
 	result, err := us.repo.Add(ctx, event)
-	fmt.Printf("EventService. Event after adding: %v === result: %v\n", event, &result)
+	log.Printf("EventService. Event after adding: %v === result: %v\n", event, &result)
 	if err != nil {
-		fmt.Println("Error add event: ", err.Error())
+		log.Println("Error add event: ", err.Error())
 		return event, err
 	}
 	return result, nil
@@ -51,7 +51,7 @@ func (us *EventService) Add(ctx context.Context, event *models.Event) (*models.E
 func (us *EventService) GetAll(ctx context.Context) ([]*models.Event, error) {
 	events, err := us.repo.GetAll(ctx)
 	if err != nil {
-		fmt.Println("Error getting all events: ", err.Error())
+		log.Println("Error getting all events: ", err.Error())
 		return nil, err
 	}
 	return events, nil
@@ -60,11 +60,11 @@ func (us *EventService) GetAll(ctx context.Context) ([]*models.Event, error) {
 func (us *EventService) Update(ctx context.Context, event *models.Event, eventID int64) (*models.Event, error) {
 	// business logic
 	event.ID = eventID
-	fmt.Println("EventService. Event before updating: ", event)
+	log.Println("EventService. Event before updating: ", event)
 	updated, err := us.repo.Update(ctx, event)
-	fmt.Printf("EventService. Event after updating: %v === result: %v\n", event, &updated)
+	log.Printf("EventService. Event after updating: %v === result: %v\n", event, &updated)
 	if err != nil {
-		fmt.Println("Error updating event: ", err.Error())
+		log.Println("Error updating event: ", err.Error())
 		return event, err
 	}
 	return updated, nil

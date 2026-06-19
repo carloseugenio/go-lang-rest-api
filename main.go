@@ -1,7 +1,7 @@
 package main
 
 import (
-	"fmt"
+	"log"
 	"rest-api-example/server"
 )
 
@@ -10,6 +10,9 @@ var (
 )
 
 func main() {
+	// Configure log to show standard flags and the short file name (file.go:line)
+	log.SetFlags(log.LstdFlags | log.Lshortfile)
+
 	appServer.NewAppServer()
-	fmt.Printf("Database and API server initialized!")
+	log.Printf("Database and API server initialized!")
 }

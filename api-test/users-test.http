@@ -6,8 +6,9 @@ POST http://localhost:8080/signup
 Content-Type: application/json
 
 {
-    "Name": "User-Test2",
-    "Login": "user-tes6@example.com"
+    "Name": "User-Test1",
+    "Login": "user-tes6@example.com",
+    "Password": "1234",
 }
 
 ###
@@ -24,5 +25,6 @@ Content-Type: application/json
 
 {
     "Name": "User-Test6",
-    "Login": "user-tes6@example.com"
+    "Login": "user-tes6@example.com",
+    "Password": "1234",
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
+	"log"
 	"rest-api-example/models"
 	"strconv"
 )
@@ -41,29 +41,29 @@ func NewSQLiteEventRepository(db *sql.DB) *SQLiteEventRepository {
 
 func (sr *SQLiteEventRepository) Remove(ctx context.Context, eventID int64) (error) {
 	if sr.db == nil {
-		fmt.Println("EventRepository. Database instance can't be null")
+		log.Println("EventRepository. Database instance can't be null")
 		panic("Database instance is null on EventRepository")
 	}
 	stmt, err := sr.db.Prepare(DELTE_EVENT_QUERY)
 	if err != nil {
-		fmt.Printf("EventRepository Err: %v", err.Error())
+		log.Printf("EventRepository Err: %v", err.Error())
 		return err
 	}
 	defer stmt.Close()
 
-	fmt.Println("EventRepository Delete values for event: ", eventID)
+	log.Println("EventRepository Delete values for event: ", eventID)
 	result, err := stmt.Exec(eventID)
-	fmt.Println("EventRepository Result after executing delete: ", result)
+	log.Println("EventRepository Result after executing delete: ", result)
 	if err != nil {
-		fmt.Println("Error executing delete: ", err.Error())
+		log.Println("Error executing delete: ", err.Error())
 		return err
 	}
 	rows, err := result.RowsAffected()
 	if err != nil {
-		fmt.Println("Error getting rows affected: ", err.Error())
+		log.Println("Error getting rows affected: ", err.Error())
 		return err
 	} else if rows == 0 {
-		fmt.Println("No records deleted")
+		log.Println("No records deleted")
 		return &RecordNotFoundError{
 			entity: models.Event{},
 			ID:     strconv.FormatInt(eventID, 10),
@@ -74,7 +74,7 @@ func (sr *SQLiteEventRepository) Remove(ctx context.Context, eventID int64) (err
 
 func (sr *SQLiteEventRepository) GetByID(ctx context.Context, eventID int64) (*models.Event, error) {
 	if sr.db == nil {
-		fmt.Println("EventRepository. Database instance can't be null")
+		log.Println("EventRepository. Database instance can't be null")
 		panic("Database instance is null on EventRepository")
 	}
 
@@ -84,7 +84,7 @@ func (sr *SQLiteEventRepository) GetByID(ctx context.Context, eventID int64) (*m
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			// Handle the specific case where no event was found
-			fmt.Println("No event found with ID:", eventID)
+			log.Println("No event found with ID:", eventID)
 			return nil, &RecordNotFoundError{
 				entity: models.Event{},
 				ID: strconv.FormatInt(eventID, 10),
@@ -99,13 +99,13 @@ func (sr *SQLiteEventRepository) GetByID(ctx context.Context, eventID int64) (*m
 
 func (sr *SQLiteEventRepository) GetAll(ctx context.Context) ([]*models.Event, error) {
 	if sr.db == nil {
-		fmt.Println("EventRepository. Database instance can't be null")
+		log.Println("EventRepository. Database instance can't be null")
 		panic("Database instance is null on EventRepository")
 	}
 
 	rows, err := sr.db.Query(SELECT_ALL_EVENTS_QUERY)
 	if err != nil {
-		fmt.Println(err.Error())
+		log.Println(err.Error())
 		return []*models.Event{}, err
 	}
 	defer rows.Close()
@@ -117,31 +117,31 @@ func (sr *SQLiteEventRepository) GetAll(ctx context.Context) ([]*models.Event, e
 		if err != nil {
 			return nil, err
 		}
-		fmt.Println("ERepo. event row: ", e)
+		log.Println("ERepo. event row: ", e)
 		events = append(events, &e)
 	}
-	fmt.Println("ERepo. Finished.")
+	log.Println("ERepo. Finished.")
 	return events, nil
 }
 
 func (sr *SQLiteEventRepository) Add(ctx context.Context, event *models.Event) (*models.Event, error) {
 	if sr.db == nil {
-		fmt.Println("ERepo. Database instance can't be null")
+		log.Println("ERepo. Database instance can't be null")
 		return nil, errors.New("Database instance is null on EventRepository")
 	}
-	fmt.Printf("ERepo. Add event. Executing: %v\n", event)
+	log.Printf("ERepo. Add event. Executing: %v\n", event)
 	stmt, err := sr.db.Prepare(INSERT_EVENT_QUERY)
 	if err != nil {
-		fmt.Printf("ERepo. Err: %v\n", err.Error())
+		log.Printf("ERepo. Err: %v\n", err.Error())
 		return nil, err
 	}
 	defer stmt.Close()
 
-	fmt.Printf("ERepo. Inserting values for event: %v => %v, %v\n", event, event.Name, event.Description)
+	log.Printf("ERepo. Inserting values for event: %v => %v, %v\n", event, event.Name, event.Description)
 	result, err := stmt.Exec(event.Name, event.Description, event.Location, event.DateTime, event.UserID)
-	fmt.Println("ERepo. Result after executing insert: ", result)
+	log.Println("ERepo. Result after executing insert: ", result)
 	if err != nil {
-		fmt.Println("ERepo. Error inserting event: ", err.Error())
+		log.Println("ERepo. Error inserting event: ", err.Error())
 		return event, err
 	}
 	id, err := result.LastInsertId()
@@ -154,14 +154,14 @@ func (sr *SQLiteEventRepository) Add(ctx context.Context, event *models.Event) (
 
 func (sr *SQLiteEventRepository) Update(ctx context.Context, event *models.Event) (*models.Event, error) {
 	if sr.db == nil {
-		fmt.Println("ERepo. Database instance can't be null")
+		log.Println("ERepo. Database instance can't be null")
 		return nil, errors.New("Database instance is null on EventRepository")
 	}
 	sr.db.Begin()
-	fmt.Printf("ERepo. Update event. Executing: %v\n", event)
+	log.Printf("ERepo. Update event. Executing: %v\n", event)
 	existing, err := sr.GetByID(ctx, event.ID)
 	if err != nil {
-		fmt.Println("Can't updated event: ", err.Error())
+		log.Println("Can't updated event: ", err.Error())
 		return nil, err
 	} else if existing == nil {
 		return nil, &RecordNotFoundError{
@@ -171,19 +171,19 @@ func (sr *SQLiteEventRepository) Update(ctx context.Context, event *models.Event
 	}
 	stmt, err := sr.db.Prepare(UPDATE_EVENT_QUERY)
 	if err != nil {
-		fmt.Printf("ERepo. Err: %v\nQUERY: %v", err.Error(), UPDATE_EVENT_QUERY)
+		log.Printf("ERepo. Err: %v\nQUERY: %v", err.Error(), UPDATE_EVENT_QUERY)
 		return nil, err
 	}
 	
 	defer stmt.Close()
 
-	fmt.Printf("ERepo. Updating values for event: %v => %v, %v\n", 
+	log.Printf("ERepo. Updating values for event: %v => %v, %v\n", 
 		event, event.Name, event.Description)
 	_, err = stmt.Exec(event.Name, event.Description, event.Location, 
 		event.DateTime, event.ID)
-	fmt.Println("ERepo. Update evemt executed!")
+	log.Println("ERepo. Update evemt executed!")
 	if err != nil {
-		fmt.Println("ERepo. Error updating event: ", err.Error())
+		log.Println("ERepo. Error updating event: ", err.Error())
 		return nil, err
 	}
 	

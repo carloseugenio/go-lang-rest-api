@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+
 	"net/http"
 	"rest-api-example/db"
 	"rest-api-example/models"
@@ -23,9 +24,19 @@ var (
 	eventService *service.EventService
 )
 
+func init() {
+    // Adds file name and line number to standard log outputs
+    log.SetFlags(log.LstdFlags | log.Lshortfile)	
+}
+
 // Initializes an APP Server. The server will initialize and return
 // the database and the Rest server.
 func (app *AppServer) NewAppServer() (*sql.DB, *gin.Engine) {
+	
+	// Create a text handler that includes source code position
+	// opts := &slog.HandlerOptions{AddSource: true}
+	// log = slog.New(slog.NewTextHandler(os.Stdout, opts))
+
 	database := db.Init()
 	createServices(database)
 	router := gin.Default()
@@ -57,7 +68,7 @@ func getUser(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{
 			"error": err.Error(),
 		})
-		return		
+		return
 	}
 	user, err := userService.GetByID(ctx, *userID)
 	if err != nil {
@@ -67,10 +78,9 @@ func getUser(ctx *gin.Context) {
 		})
 		return
 	}
-	fmt.Println("Returned user: ", user)
+	log.Println("Returned user: ", user)
 	ctx.JSON(http.StatusOK, user)
 }
-
 
 func removeEvent(ctx *gin.Context) {
 	id := ctx.Param("id")
@@ -80,7 +90,7 @@ func removeEvent(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{
 			"error": msg,
 		})
-		return		
+		return
 	}
 	err = eventService.Remove(ctx, eventID)
 	if err != nil {
@@ -92,10 +102,9 @@ func removeEvent(ctx *gin.Context) {
 	}
 	msg := fmt.Sprintf("Removed event: %d", eventID)
 	ctx.JSON(http.StatusOK, gin.H{
-			"message": msg,
+		"message": msg,
 	})
 }
-
 
 func removeUser(ctx *gin.Context) {
 	id := ctx.Param("id")
@@ -105,7 +114,7 @@ func removeUser(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{
 			"error": msg,
 		})
-		return		
+		return
 	}
 	err = userService.Remove(ctx, userID)
 	if err != nil {
@@ -117,7 +126,7 @@ func removeUser(ctx *gin.Context) {
 	}
 	msg := fmt.Sprintf("Removed user: %d", userID)
 	ctx.JSON(http.StatusOK, gin.H{
-			"message": msg,
+		"message": msg,
 	})
 }
 
@@ -127,7 +136,7 @@ func getEvent(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{
 			"error": err.Error(),
 		})
-		return		
+		return
 	}
 	event, err := eventService.GetByID(ctx, *eventID)
 	if err != nil {
@@ -137,14 +146,14 @@ func getEvent(ctx *gin.Context) {
 		})
 		return
 	}
-	fmt.Println("Returned event: ", event)
+	log.Println("Returned event: ", event)
 	ctx.JSON(http.StatusOK, event)
 }
 
 func getUsers(ctx *gin.Context) {
-	fmt.Println("Get Users. UserService: ", userService)
+	log.Println("Get Users. UserService: ", userService)
 	users, err := userService.GetAll(ctx)
-	fmt.Println("Returned users: ", users)
+	log.Println("Returned users: ", users)
 	if err != nil {
 		msg := fmt.Sprintf("Invalid user data: %v", err.Error())
 		ctx.JSON(http.StatusInternalServerError, gin.H{
@@ -155,10 +164,34 @@ func getUsers(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, users)
 }
 
+func loginUser(ctx *gin.Context) {
+	var user *models.User
+	err := ctx.ShouldBindJSON(&user)
+	log.Println("User from request: ", user)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{
+			"message": "Invalid credentials",
+		})
+		return
+	}
+	token, err := userService.ValidateCredentials(ctx, user)
+	log.Println("Token: ", token)
+	if err != nil {
+		ctx.JSON(http.StatusForbidden, gin.H{
+			"message": "Invalid credentials",
+		})
+	} else {
+		ctx.JSON(http.StatusOK, gin.H{
+			"message": "Login successful!",
+			"token":   token,
+		})
+	}
+}
+
 func createUser(ctx *gin.Context) {
 	var user *models.User
 	err := ctx.ShouldBindJSON(&user)
-	fmt.Println("User from request: ", user)
+	log.Println("User from request: ", user)
 	if err != nil {
 		msg := fmt.Sprintf("Invalid User data: %v", err.Error())
 		ctx.JSON(http.StatusBadRequest, gin.H{
@@ -168,7 +201,7 @@ func createUser(ctx *gin.Context) {
 	}
 	user, err = userService.Add(ctx, user)
 	if err != nil {
-		fmt.Println("Error creating user: ", err.Error())
+		log.Println("Error creating user: ", err.Error())
 		log.Fatal(err)
 	}
 	ctx.JSON(http.StatusCreated, gin.H{
@@ -178,9 +211,9 @@ func createUser(ctx *gin.Context) {
 }
 
 func getEvents(ctx *gin.Context) {
-	fmt.Println("Get Event. EventService: ", eventService)
+	log.Println("Get Event. EventService: ", eventService)
 	events, err := eventService.GetAll(ctx)
-	fmt.Println("Returned events: ", events)
+	log.Println("Returned events: ", events)
 	if err != nil {
 		msg := fmt.Sprintf("Invalid event data: %v", err.Error())
 		ctx.JSON(http.StatusInternalServerError, gin.H{
@@ -194,7 +227,7 @@ func getEvents(ctx *gin.Context) {
 func createEvent(ctx *gin.Context) {
 	var event *models.Event
 	err := ctx.ShouldBindJSON(&event)
-	fmt.Println("Event from request: ", event)
+	log.Println("Event from request: ", event)
 	if err != nil {
 		msg := fmt.Sprintf("Invalid Event data: %v", err.Error())
 		ctx.JSON(http.StatusBadRequest, gin.H{
@@ -223,12 +256,12 @@ func updateEvent(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{
 			"error": msg,
 		})
-		return		
+		return
 	}
 
 	var event *models.Event
 	err = ctx.ShouldBindJSON(&event)
-	fmt.Println("Event from request: ", event)
+	log.Println("Event from request: ", event)
 	if err != nil {
 		msg := fmt.Sprintf("Invalid Event data: %v", err.Error())
 		ctx.JSON(http.StatusBadRequest, gin.H{
@@ -247,7 +280,7 @@ func updateEvent(ctx *gin.Context) {
 	ctx.JSON(http.StatusCreated, gin.H{
 		"message": "Event updated!",
 		"event":   &updatedEvent,
-	})	
+	})
 }
 
 func updateUser(ctx *gin.Context) {
@@ -257,11 +290,11 @@ func updateUser(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{
 			"error": msg,
 		})
-		return		
+		return
 	}
 	var user *models.User
 	err = ctx.ShouldBindJSON(&user)
-	fmt.Println("User from request: ", user)
+	log.Println("User from request: ", user)
 	if err != nil {
 		msg := fmt.Sprintf("Invalid User data: %v", err.Error())
 		ctx.JSON(http.StatusBadRequest, gin.H{
@@ -280,6 +313,6 @@ func updateUser(ctx *gin.Context) {
 	}
 	ctx.JSON(http.StatusCreated, gin.H{
 		"message": "User updated!",
-		"user":   &updatedUser,
-	})	
+		"user":    &updatedUser,
+	})
 }

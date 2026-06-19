@@ -14,4 +14,5 @@ func addRoutes(router *gin.Engine) {
 	router.GET("/users/:id", getUser)
 	router.DELETE("/users/:id", removeUser)
 	router.POST("/signup", createUser)
+	router.POST("/login", loginUser)
 }
