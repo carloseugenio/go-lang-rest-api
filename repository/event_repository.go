@@ -9,11 +9,11 @@ import (
 	"strconv"
 )
 
-const SELECT_ALL_EVENTS_QUERY = `SELECT ID, name, description, location, date_time FROM events;`
+const SELECT_ALL_EVENTS_QUERY = `SELECT * FROM events;`
 const INSERT_EVENT_QUERY = `INSERT INTO events  
 	(name, description, location, date_time, user_id)
 	VALUES (?, ?, ?, ?, ?);`
-const SELECT_EVENT_BY_ID_QUERY = `SELECT ID, name, description, location, date_time FROM events
+const SELECT_EVENT_BY_ID_QUERY = `SELECT * FROM events
 	WHERE ID = ?;
 `
 const DELTE_EVENT_QUERY = `DELETE FROM events WHERE ID = ?`
@@ -80,7 +80,7 @@ func (sr *SQLiteEventRepository) GetByID(ctx context.Context, eventID int64) (*m
 
 	row := sr.db.QueryRow(SELECT_EVENT_BY_ID_QUERY, eventID)
 	var e models.Event
-	err := row.Scan(&e.ID, &e.Name, &e.Description, &e.Location, &e.DateTime)
+	err := row.Scan(&e.ID, &e.Name, &e.Description, &e.Location, &e.DateTime, &e.UserID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			// Handle the specific case where no event was found
@@ -113,7 +113,7 @@ func (sr *SQLiteEventRepository) GetAll(ctx context.Context) ([]*models.Event, e
 	var events = []*models.Event{}
 	for rows.Next() {
 		e := models.Event{}
-		err = rows.Scan(&e.ID, &e.Name, &e.Description, &e.Location, &e.DateTime)
+		err = rows.Scan(&e.ID, &e.Name, &e.Description, &e.Location, &e.DateTime, &e.UserID)
 		if err != nil {
 			return nil, err
 		}

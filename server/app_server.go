@@ -52,6 +52,12 @@ func createServices(database *sql.DB) {
 	eventService = service.NewEventService(eventRepo)
 }
 
+func noRouteHandler(ctx *gin.Context) {
+	log.Printf("404 Route Not Found for Path: %s | Method: %s\n", 
+		ctx.Request.URL.Path, ctx.Request.Method)
+	ctx.JSON(http.StatusNotFound, gin.H{"message": "route not found"})
+}
+
 func getIDParam(ctx *gin.Context) (*int64, error) {
 	id := ctx.Param("id")
 	eventID, err := strconv.ParseInt(id, 10, 64)
@@ -225,6 +231,7 @@ func getEvents(ctx *gin.Context) {
 }
 
 func createEvent(ctx *gin.Context) {
+	log.Println("Creating event...")
 	var event *models.Event
 	err := ctx.ShouldBindJSON(&event)
 	log.Println("Event from request: ", event)

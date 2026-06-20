@@ -1,9 +1,11 @@
 package utils
 
 import (
+	"errors"
 	"log"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 )
 
@@ -22,4 +24,43 @@ func GenerateToken(login string, userId int64) (string, error) {
 	}
 	log.Println("Signed string: ", signed) 
 	return signed, err
+}
+
+func IsValidToken(ctx *gin.Context, token string) error {
+	// Parse expects a token and a function that returns the secret used
+	// to sign the token
+	parsedToken, err := jwt.Parse(token, func (jwtToken *jwt.Token) (interface{}, error)  {
+		// Need to check if the token was signed with the same algorightm used above
+		// SigningMethodHMAC is a version of type used above
+		siningMethod, ok := jwtToken.Method.(*jwt.SigningMethodHMAC)
+		log.Println("Signing method returned: ", siningMethod)
+		if !ok {
+			return nil, errors.New("Invalid signing method")
+		}
+		return []byte(secretKey), nil
+	})
+	log.Println("Parsed token: ", parsedToken)
+	if err != nil {
+		log.Println("Invalid token received!: ", err)
+		return errors.New("Could not parse the JWT token provied")
+	}
+	isValidToken := parsedToken.Valid
+	if !isValidToken {
+		log.Println("Invalid token!")
+		return errors.New("Invalid token")
+	}
+	// Extracting the claims map used above
+	claims, ok := parsedToken.Claims.(jwt.MapClaims)
+	log.Println("Claims returned: ", claims)
+	if !ok {
+		return errors.New("Could not extract the claims from JWT token")
+	}
+	login := claims["login"].(string)
+	userId := (int64)(claims["userId"].(float64))
+	log.Printf("Login [%v] and userId [%v] used to create this token.\n", login, userId)
+	// pass token details downstream to other handlers
+	ctx.Set("login", login)
+	ctx.Set("userId", userId)
+	// everything is ok.
+	return nil
 }
